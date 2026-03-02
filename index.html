@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FISKALY — Intelligence Power Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Code+Pro:wght@400;600;700&family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cork: #1a1610;
+  --cork-light: #2a2318;
+  --pin-red: #e63946;
+  --pin-blue: #457b9d;
+  --pin-green: #2a9d8f;
+  --pin-yellow: #e9c46a;
+  --pin-orange: #f4a261;
+  --paper: #f4f0e8;
+  --paper-shadow: rgba(0,0,0,0.4);
+  --ink: #1d1d1d;
+  --ink-light: #4a4a3a;
+  --highlight: #ffe66d;
+  --stamp-red: rgba(200,30,30,0.7);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--cork);
+  color: var(--paper);
+  font-family: 'Crimson Pro', Georgia, serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+body::before {
+  content:'';
+  position: fixed;
+  inset: 0;
+  background:
+    repeating-conic-gradient(rgba(255,255,255,0.01) 0% 25%, transparent 0% 50%) 0 0 / 3px 3px,
+    radial-gradient(ellipse at 30% 20%, rgba(230,57,70,0.06), transparent 60%),
+    radial-gradient(ellipse at 70% 80%, rgba(69,123,157,0.05), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+.case-header { text-align: center; padding: 40px 20px 20px; position: relative; z-index: 1; }
+.case-header .stamp {
+  display: inline-block; border: 3px solid var(--stamp-red); color: var(--stamp-red);
+  font-family: 'Special Elite', monospace; font-size: 14px; padding: 6px 18px;
+  transform: rotate(-3deg); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 12px;
+}
+.case-header h1 {
+  font-family: 'Special Elite', monospace; font-size: clamp(28px, 5vw, 52px);
+  letter-spacing: 6px; text-transform: uppercase; color: var(--paper);
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.6);
+}
+.case-header .subtitle {
+  font-family: 'Source Code Pro', monospace; font-size: 13px;
+  color: var(--pin-yellow); margin-top: 8px; letter-spacing: 2px;
+}
+.nav-tabs {
+  display: flex; justify-content: center; gap: 6px; padding: 16px 12px;
+  flex-wrap: wrap; position: relative; z-index: 2;
+}
+.nav-tab {
+  font-family: 'Special Elite', monospace; font-size: 12px; padding: 8px 14px;
+  background: rgba(244,240,232,0.06); border: 1px solid rgba(244,240,232,0.15);
+  color: var(--paper); cursor: pointer; transition: all 0.3s;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.nav-tab:hover { background: rgba(244,240,232,0.12); }
+.nav-tab.active {
+  background: var(--pin-red); border-color: var(--pin-red); color: white;
+  box-shadow: 0 0 20px rgba(230,57,70,0.3);
+}
+.section { display: none; padding: 20px; position: relative; z-index: 1; }
+.section.active { display: block; }
+.board { max-width: 1400px; margin: 0 auto; display: grid; gap: 24px; }
+.board.center-layout { grid-template-columns: 1fr 1.4fr 1fr; grid-template-rows: auto auto; }
+.board.two-col { grid-template-columns: 1fr 1fr; }
+.board.three-col { grid-template-columns: 1fr 1fr 1fr; }
+.board.single-col { grid-template-columns: 1fr; max-width: 1000px; }
+.card {
+  background: var(--paper); color: var(--ink); padding: 24px; position: relative;
+  box-shadow: 4px 6px 20px var(--paper-shadow); transition: transform 0.3s, box-shadow 0.3s;
+}
+.card::before {
+  content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 12px; height: 12px; border-radius: 50%; background: var(--pin-red);
+  box-shadow: 0 0 8px rgba(230,57,70,0.5); z-index: 2;
+}
+.card:hover { transform: translateY(-3px) rotate(0.3deg); box-shadow: 6px 10px 30px var(--paper-shadow); }
+.card.pin-blue::before { background: var(--pin-blue); box-shadow: 0 0 8px rgba(69,123,157,0.5); }
+.card.pin-green::before { background: var(--pin-green); box-shadow: 0 0 8px rgba(42,157,143,0.5); }
+.card.pin-yellow::before { background: var(--pin-yellow); box-shadow: 0 0 8px rgba(233,196,106,0.5); }
+.card.pin-orange::before { background: var(--pin-orange); box-shadow: 0 0 8px rgba(244,162,97,0.5); }
+.card.tilt-left { transform: rotate(-1.2deg); }
+.card.tilt-right { transform: rotate(1deg); }
+.card.tilt-slight { transform: rotate(-0.5deg); }
+.card.tilt-left:hover { transform: rotate(-1.2deg) translateY(-3px); }
+.card.tilt-right:hover { transform: rotate(1deg) translateY(-3px); }
+.card.central {
+  background: linear-gradient(135deg, #1a1a2e, #16213e); color: #f0f0f0;
+  border: 2px solid var(--pin-red); grid-column: 2; grid-row: 1 / 3;
+  text-align: center; padding: 36px;
+}
+.card.central::before { width: 18px; height: 18px; top: 8px; }
+.card.central .logo-text {
+  font-family: 'Source Code Pro', monospace; font-size: 42px; font-weight: 700;
+  letter-spacing: 8px; color: var(--pin-yellow); margin: 16px 0 8px;
+}
+.card.central .tagline {
+  font-size: 14px; color: rgba(255,255,255,0.6);
+  font-family: 'Source Code Pro', monospace; letter-spacing: 2px; margin-bottom: 20px;
+}
+.card h3 {
+  font-family: 'Special Elite', monospace; font-size: 16px; text-transform: uppercase;
+  letter-spacing: 2px; margin-bottom: 12px; padding-top: 12px;
+  border-bottom: 2px solid var(--ink); padding-bottom: 6px;
+}
+.card.central h3 { border-color: rgba(255,255,255,0.2); color: var(--pin-yellow); }
+.card p, .card li { font-size: 14px; line-height: 1.65; }
+.card ul { list-style: none; padding: 0; }
+.card ul li { padding: 4px 0; padding-left: 16px; position: relative; }
+.card ul li::before { content: '\25B6'; position: absolute; left: 0; color: var(--pin-red); font-size: 10px; top: 6px; }
+.card.central ul li::before { color: var(--pin-yellow); }
+.card.pin-blue ul li::before { color: var(--pin-blue); }
+.card.pin-green ul li::before { color: var(--pin-green); }
+.stat-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; justify-content: center; }
+.stat-item {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+  padding: 10px 14px; text-align: center; min-width: 100px; flex: 1;
+}
+.stat-item .num { font-family: 'Source Code Pro', monospace; font-size: 22px; font-weight: 700; color: var(--highlight); }
+.stat-item .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+.competitor-card {
+  background: var(--paper); color: var(--ink); padding: 20px; position: relative;
+  box-shadow: 3px 5px 16px var(--paper-shadow); border-left: 4px solid var(--pin-red);
+  transition: transform 0.3s;
+}
+.competitor-card:hover { transform: scale(1.02); }
+.competitor-card h4 { font-family: 'Special Elite', monospace; font-size: 18px; margin-bottom: 4px; }
+.competitor-card .meta { font-family: 'Source Code Pro', monospace; font-size: 11px; color: var(--ink-light); margin-bottom: 10px; }
+.competitor-card .threat-level {
+  display: inline-block; font-family: 'Source Code Pro', monospace; font-size: 11px;
+  padding: 2px 10px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px;
+}
+.threat-high { background: #e63946; color: white; }
+.threat-medium { background: #f4a261; color: var(--ink); }
+.competitor-card p { font-size: 13px; line-height: 1.6; }
+.competitor-card .vs { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--ink-light); font-size: 12px; }
+.competitor-card .vs strong { font-family: 'Special Elite', monospace; font-size: 13px; }
+.highlight-box {
+  background: rgba(255,230,109,0.15); border-left: 3px solid var(--highlight);
+  padding: 12px 16px; margin: 12px 0; font-size: 13px;
+}
+.highlight-box strong { color: var(--pin-red); }
+.target-card {
+  background: var(--paper); color: var(--ink); padding: 18px;
+  box-shadow: 3px 5px 14px var(--paper-shadow); border-top: 4px solid var(--pin-green);
+  transition: transform 0.3s;
+}
+.target-card:hover { transform: translateY(-3px); }
+.target-card h4 { font-family: 'Special Elite', monospace; font-size: 15px; margin-bottom: 6px; }
+.target-card .segment { font-family: 'Source Code Pro', monospace; font-size: 11px; color: var(--pin-green); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.target-card p { font-size: 13px; line-height: 1.55; }
+.target-card .pitch { margin-top: 8px; padding: 8px 10px; background: rgba(42,157,143,0.08); border-left: 3px solid var(--pin-green); font-size: 12px; font-style: italic; }
+.intel-card {
+  background: linear-gradient(135deg, #0d1117, #161b22); color: #e0e0e0; padding: 22px;
+  border: 1px solid rgba(255,255,255,0.08); box-shadow: 3px 5px 16px rgba(0,0,0,0.5);
+}
+.intel-card h4 { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--highlight); margin-bottom: 10px; letter-spacing: 1px; }
+.intel-card p, .intel-card li { font-size: 13px; line-height: 1.65; }
+.intel-card ul { list-style: none; padding: 0; }
+.intel-card ul li { padding: 5px 0 5px 18px; position: relative; }
+.intel-card ul li::before { content: '\26A1'; position: absolute; left: 0; font-size: 11px; }
+.section-header { text-align: center; margin-bottom: 28px; }
+.section-header h2 { font-family: 'Special Elite', monospace; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; color: var(--paper); }
+.section-header .line { width: 60px; height: 2px; background: var(--pin-red); margin: 8px auto 0; }
+.section-header .desc { font-family: 'Source Code Pro', monospace; font-size: 12px; color: rgba(244,240,232,0.4); margin-top: 6px; letter-spacing: 1px; }
+.pro { color: #2a9d8f; }
+.con { color: #e63946; }
+.pro::before { content: '\2713 '; font-weight: 700; }
+.con::before { content: '\2717 '; font-weight: 700; }
+.timeline { position: relative; padding-left: 40px; }
+.timeline::before {
+  content: ''; position: absolute; left: 14px; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(to bottom, var(--pin-red), var(--pin-yellow), var(--pin-green));
+  border-radius: 3px;
+}
+.timeline-month { position: relative; margin-bottom: 32px; }
+.timeline-month::before {
+  content: ''; position: absolute; left: -33px; top: 6px; width: 18px; height: 18px;
+  border-radius: 50%; border: 3px solid var(--pin-red); background: var(--cork); z-index: 1;
+}
+.timeline-month.m1::before { border-color: var(--pin-red); }
+.timeline-month.m2::before { border-color: #d45d68; }
+.timeline-month.m3::before { border-color: var(--pin-orange); }
+.timeline-month.m4::before { border-color: var(--pin-yellow); }
+.timeline-month.m5::before { border-color: #6ab89a; }
+.timeline-month.m6::before { border-color: var(--pin-green); }
+.timeline-month h4 { font-family: 'Special Elite', monospace; font-size: 20px; color: var(--highlight); margin-bottom: 4px; }
+.timeline-month .month-subtitle { font-family: 'Source Code Pro', monospace; font-size: 12px; color: rgba(244,240,232,0.5); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 14px; }
+.timeline-task {
+  background: rgba(244,240,232,0.06); border: 1px solid rgba(244,240,232,0.1);
+  padding: 14px 18px; margin-bottom: 10px; border-radius: 2px; transition: background 0.3s;
+}
+.timeline-task:hover { background: rgba(244,240,232,0.1); }
+.timeline-task h5 { font-family: 'Source Code Pro', monospace; font-size: 14px; color: var(--paper); margin-bottom: 6px; }
+.timeline-task p { font-size: 13px; color: rgba(244,240,232,0.7); line-height: 1.6; }
+.timeline-task .task-tag {
+  display: inline-block; font-family: 'Source Code Pro', monospace; font-size: 10px;
+  padding: 2px 8px; margin-right: 6px; margin-top: 8px; letter-spacing: 1px; text-transform: uppercase;
+}
+.tag-aktion { background: var(--pin-red); color: white; }
+.tag-milestone { background: var(--pin-yellow); color: var(--ink); }
+.tag-kpi { background: var(--pin-green); color: white; }
+.tag-tool { background: var(--pin-blue); color: white; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 20px 0; }
+.kpi-box {
+  background: rgba(244,240,232,0.05); border: 1px solid rgba(244,240,232,0.1);
+  padding: 16px; text-align: center; transition: transform 0.3s, border-color 0.3s;
+}
+.kpi-box:hover { transform: translateY(-2px); border-color: var(--pin-yellow); }
+.kpi-box .kpi-val { font-family: 'Source Code Pro', monospace; font-size: 28px; font-weight: 700; color: var(--highlight); }
+.kpi-box .kpi-label { font-family: 'Source Code Pro', monospace; font-size: 11px; color: rgba(244,240,232,0.5); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+.kpi-box .kpi-sub { font-size: 12px; color: rgba(244,240,232,0.35); margin-top: 4px; }
+@media (max-width: 900px) {
+  .board.center-layout { grid-template-columns: 1fr; }
+  .card.central { grid-column: 1; grid-row: auto; }
+  .board.two-col, .board.three-col { grid-template-columns: 1fr; }
+}
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.case-footer { text-align: center; padding: 40px 20px; font-family: 'Source Code Pro', monospace; font-size: 11px; color: rgba(244,240,232,0.25); letter-spacing: 2px; }
+/* EXPANDABLE PRODUCTS */
+.product-item {
+  border: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 8px;
+  border-radius: 3px;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+.product-item:hover { border-color: var(--pin-yellow); }
+.product-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.04);
+  transition: background 0.3s;
+  user-select: none;
+}
+.product-header:hover { background: rgba(255,255,255,0.08); }
+.product-header .prod-name {
+  font-family: 'Source Code Pro', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--highlight);
+  letter-spacing: 1px;
+}
+.product-header .prod-brief {
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  margin-left: 8px;
+}
+.product-header .arrow {
+  font-size: 16px;
+  color: var(--pin-yellow);
+  transition: transform 0.3s;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+.product-item.open .arrow { transform: rotate(90deg); }
+.product-detail {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, padding 0.3s ease;
+  padding: 0 14px;
+  background: rgba(0,0,0,0.2);
+}
+.product-item.open .product-detail {
+  max-height: 500px;
+  padding: 14px;
+}
+.product-detail .simple {
+  font-size: 14px;
+  color: var(--highlight);
+  font-style: italic;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: rgba(255,230,109,0.08);
+  border-left: 3px solid var(--pin-yellow);
+  line-height: 1.6;
+}
+.product-detail .simple::before {
+  content: '\1F476 ';
+}
+.product-detail .business {
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.6;
+  padding: 8px 12px;
+  background: rgba(69,123,157,0.1);
+  border-left: 3px solid var(--pin-blue);
+}
+.product-detail .business::before {
+  content: '\1F4BC ';
+}
+/* INTERVIEW Q&A */
+.qa-item {
+  margin-bottom: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.qa-question {
+  padding: 12px 16px;
+  background: rgba(244,240,232,0.06);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.3s;
+  user-select: none;
+}
+.qa-question:hover { background: rgba(244,240,232,0.1); }
+.qa-question span {
+  font-family: 'Source Code Pro', monospace;
+  font-size: 13px;
+  color: var(--paper);
+}
+.qa-question .qa-arrow {
+  color: var(--pin-yellow);
+  transition: transform 0.3s;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+.qa-item.open .qa-arrow { transform: rotate(90deg); }
+.qa-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, padding 0.3s ease;
+  padding: 0 16px;
+  background: rgba(0,0,0,0.15);
+}
+.qa-item.open .qa-answer {
+  max-height: 600px;
+  padding: 14px 16px;
+}
+.qa-answer p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255,255,255,0.8);
+}
+.qa-answer .do-tag {
+  display: inline-block;
+  font-family: 'Source Code Pro', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  background: var(--pin-green);
+  color: white;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.qa-answer .dont-tag {
+  display: inline-block;
+  font-family: 'Source Code Pro', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  background: var(--pin-red);
+  color: white;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.qa-answer .example-answer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(255,230,109,0.08);
+  border-left: 3px solid var(--pin-yellow);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--highlight);
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+<div class="case-header">
+  <div class="stamp">VERTRAULICH - AE INTERVIEW VORBEREITUNG</div>
+  <h1>Fiskaly Intel Map</h1>
+  <div class="subtitle">EU Fiskalisierung Power Map - Detektiv-Board - Maerz 2026</div>
+</div>
+<div class="nav-tabs" id="navTabs">
+  <div class="nav-tab active" data-tab="overview">&#127919; Ueberblick</div>
+  <div class="nav-tab" data-tab="competitors">&#128269; Wettbewerber</div>
+  <div class="nav-tab" data-tab="swot">&#9878; SWOT</div>
+  <div class="nav-tab" data-tab="targets">&#127914; Zielkunden</div>
+  <div class="nav-tab" data-tab="interview">&#129504; Interview-Intel</div>
+  <div class="nav-tab" data-tab="salesplan">&#128197; 6-Monats-Salesplan</div>
+</div>
+
+<!-- UEBERBLICK -->
+<div class="section active" id="overview">
+  <div class="board center-layout">
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      <div class="card tilt-left pin-blue reveal">
+        <h3>Unternehmensprofil</h3>
+        <ul>
+          <li><strong>Gegruendet:</strong> 2019, Wien, Oesterreich</li>
+          <li><strong>Gruender:</strong> Johannes Ferner (CEO), Simon Tragatschnig (COO), Patrick Gaubatz (CTO)</li>
+          <li><strong>Team:</strong> 110+ Mitarbeiter</li>
+          <li><strong>Investor:</strong> Verdane (EU Growth-PE, seit Juni 2024)</li>
+          <li><strong>Umsatz:</strong> ~$12,5 Mio. (geschaetzt)</li>
+          <li><strong>Standorte:</strong> Wien, Frankfurt, Berlin, Madrid, Mailand</li>
+        </ul>
+      </div>
+      <div class="card tilt-slight pin-green reveal">
+        <h3>Aktive Maerkte</h3>
+        <ul>
+          <li><strong>Deutschland</strong> -- Marktfuehrer Cloud-TSE (KassenSichV)</li>
+          <li><strong>Oesterreich</strong> -- RKSV-Compliance</li>
+          <li><strong>Spanien</strong> -- Veri*factu, TicketBAI, B2B-E-Rechnungen</li>
+          <li><strong>Italien</strong> -- Vorreiter Cloud-Fiskalisierung (SIGN IT)</li>
+          <li><strong>Frankreich</strong> -- SIGN FR, NF525-Zertifizierung</li>
+          <li><strong>Schweden</strong> -- Akquisition InfraSec (Dez 2025)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card central reveal">
+      <div class="logo-text">FISKALY</div>
+      <div class="tagline">Cloud-Fiskalisierung Nr. 1 in Europa</div>
+      <div class="stat-row">
+        <div class="stat-item"><div class="num">1.600+</div><div class="label">B2B-Kunden</div></div>
+        <div class="stat-item"><div class="num">1 Mio+</div><div class="label">POS-Endpunkte</div></div>
+        <div class="stat-item"><div class="num">6</div><div class="label">Laender</div></div>
+        <div class="stat-item"><div class="num">110+</div><div class="label">Mitarbeiter</div></div>
+      </div>
+      <h3>Kernprodukte (klick zum Aufklappen)</h3>
+      <div class="product-item" onclick="this.classList.toggle('open')">
+        <div class="product-header">
+          <div><span class="prod-name">SIGN</span><span class="prod-brief">Cloud-Fiskalisierungs-API</span></div>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="product-detail">
+          <div class="simple">Stell dir vor, jede Kasse muss einen geheimen Stempel auf jeden Kassenbon druecken, damit das Finanzamt weiss, dass niemand geschummelt hat. SIGN ist wie ein magischer Stempel in der Cloud -- er stempelt automatisch jeden Bon, ohne dass man eine extra Maschine braucht.</div>
+          <div class="business">Cloudbasierte Fiskalisierungs-API, die digitale Signaturen fuer jede POS-Transaktion erzeugt. Laenderspezifisch zertifiziert (KassenSichV DE, RKSV AT, Veri*factu ES, NF525 FR, SIGN IT). BSI-zertifiziert bis 2029. RESTful API-Integration typischerweise in 1 Tag. Keine lokale Hardware noetig -- reine SaaS-Loesung mit automatischen Regulierungs-Updates.</div>
+        </div>
+      </div>
+      <div class="product-item" onclick="this.classList.toggle('open')">
+        <div class="product-header">
+          <div><span class="prod-name">RECEIPT</span><span class="prod-brief">Digitale Belege</span></div>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="product-detail">
+          <div class="simple">Anstatt dass du nach dem Einkaufen einen Papierzettel bekommst, der sowieso im Muell landet, bekommst du den Bon direkt aufs Handy -- wie ein Foto von deinem Einkauf. Kein Papier, kein Muell, und du findest ihn immer wieder!</div>
+          <div class="business">Papierlose, gesetzeskonforme digitale Belegloesung. Integration in Google Wallet. Eroeffnet zusaetzlichen Marketing-Kanal fuer Haendler (Coupons, Treueprogramme auf dem Beleg). Reduziert Kosten fuer Thermopapier und Drucker. Mehrfach ausgezeichnete Innovation fuer Nachhaltigkeit. API-basiert, einfach in bestehende POS-Systeme integrierbar.</div>
+        </div>
+      </div>
+      <div class="product-item" onclick="this.classList.toggle('open')">
+        <div class="product-header">
+          <div><span class="prod-name">SAFE</span><span class="prod-brief">Steuer-Datenarchivierung</span></div>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="product-detail">
+          <div class="simple">Stell dir ein riesiges, supersicheres Tagebuch vor, in dem jeder einzelne Einkauf aufgeschrieben wird. Niemand kann eine Seite rausreissen oder etwas aendern. Und wenn das Finanzamt nachschauen will, kann man sofort die richtige Seite finden -- auch nach 10 Jahren!</div>
+          <div class="business">Revisionssichere Cloud-Archivierung aller fiskalen Daten in zertifizierten Google Cloud Rechenzentren im jeweiligen Land. Aufbewahrung bis 10 Jahre. Zeitgestempelte, kryptographisch verkettete Audit-Logs. Datenexport jederzeit ueber API oder fiskaly HUB. DSFinV-K-konforme Exporte fuer deutsche Betriebspruefungen. Manipulationssicher und jederzeit audit-bereit.</div>
+        </div>
+      </div>
+      <div class="product-item" onclick="this.classList.toggle('open')">
+        <div class="product-header">
+          <div><span class="prod-name">DSFinV-K</span><span class="prod-brief">Pflichtexport Deutschland</span></div>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="product-detail">
+          <div class="simple">Wenn der Finanzamt-Pruefer kommt und alle Kassendaten sehen will, muss alles in einem ganz bestimmten Format vorliegen -- wie ein Schulheft mit genau den richtigen Linien. DSFinV-K sorgt dafuer, dass die Daten immer genau so aussehen, wie der Pruefer es erwartet.</div>
+          <div class="business">Automatisierte Erstellung des DSFinV-K Exports (Digitale Schnittstelle der Finanzverwaltung fuer Kassensysteme). Pflichtformat bei Kassennachschauen und Betriebspruefungen in Deutschland. Wird direkt aus den SIGN-Transaktionsdaten generiert -- kein manueller Aufwand. Reduziert Risiko von Beanstandungen bei Pruefungen erheblich.</div>
+        </div>
+      </div>
+      <div class="product-item" onclick="this.classList.toggle('open')">
+        <div class="product-header">
+          <div><span class="prod-name">E-RECHNUNG</span><span class="prod-brief">B2B Elektronische Rechnungen</span></div>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="product-detail">
+          <div class="simple">Frueher hat man Rechnungen auf Papier geschrieben und mit der Post geschickt. Jetzt schickt der Computer die Rechnung direkt an den anderen Computer -- schneller, ohne Fehler, und das Finanzamt kann sofort mitlesen. Wie eine Nachricht, die gleichzeitig bei allen ankommt!</div>
+          <div class="business">Loesung fuer die zunehmend verpflichtende elektronische B2B-Rechnungsstellung in der EU. Abdeckung von Veri*factu und TicketBAI in Spanien. Vorbereitung auf das EU-weite ViDA-Mandat (VAT in the Digital Age). Automatisierte Erstellung, Uebermittlung und Archivierung von E-Rechnungen. Nahtlose Integration in bestehende ERP- und Buchhaltungssysteme.</div>
+        </div>
+      </div>
+      <h3>Wertversprechen</h3>
+      <ul>
+        <li>100% cloudbasiert -- keine zusaetzliche Hardware noetig</li>
+        <li>API-first Integration -- typisch 1 Tag Setup</li>
+        <li>Automatische Regulierungs-Updates -- kein Wartungsaufwand</li>
+        <li>Multi-Country mit einem Integrationsmuster</li>
+        <li>BSI-zertifizierte TSS (gueltig bis 2029 fuer Deutschland)</li>
+      </ul>
+      <h3>Referenzkunden</h3>
+      <ul>
+        <li>orderbird (Gastronomie-POS)</li>
+        <li>Lightspeed (globale Commerce-Plattform)</li>
+        <li>SumUp (Zahlungsterminals)</li>
+        <li>ready2order (POS fuer KMU)</li>
+        <li>CCV (internationale Zahlungsloesungen)</li>
+        <li>3POS (Kassenhersteller)</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      <div class="card tilt-right pin-yellow reveal">
+        <h3>Wachstumsschritte 2024-2025</h3>
+        <ul>
+          <li><strong>Jun 2024:</strong> Verdane-Investment fuer EU-Expansion</li>
+          <li><strong>2024:</strong> Expansion nach Italien -- SIGN IT gestartet</li>
+          <li><strong>Maer 2025:</strong> Uebernahme Deutsche Fiskal (von GK Software)</li>
+          <li><strong>Dez 2025:</strong> Uebernahme InfraSec Sweden AB</li>
+          <li><strong>2025:</strong> Wachstum auf 110+ Mitarbeiter, 1 Mio+ POS-Endpunkte</li>
+        </ul>
+      </div>
+      <div class="card tilt-slight pin-orange reveal">
+        <h3>Technische Architektur</h3>
+        <ul>
+          <li><strong>API-first:</strong> RESTful APIs, gut dokumentiert</li>
+          <li><strong>Cloud-nativ:</strong> Google Cloud Rechenzentren (im jeweiligen Land)</li>
+          <li><strong>Zertifiziert:</strong> BSI TR-03153 fuer Deutschland</li>
+          <li><strong>Dashboard:</strong> fiskaly HUB zur Verwaltung</li>
+          <li><strong>Sandbox:</strong> Kostenlos testen vor Vertragsschluss</li>
+          <li><strong>Management API:</strong> Automatisierter Rollout an alle Kunden</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WETTBEWERBER -->
+<div class="section" id="competitors">
+  <div class="section-header"><h2>Wettbewerbslandschaft</h2><div class="line"></div><div class="desc">EU Fiscal Compliance Wettbewerber -- Bedrohungsanalyse</div></div>
+  <div class="board two-col">
+    <div class="competitor-card reveal">
+      <h4>efsta</h4>
+      <div class="meta">Steyr, Oesterreich - Gegruendet 2013 - 400+ Kunden in 17 Laendern</div>
+      <span class="threat-level threat-high">Hohe Bedrohung</span>
+      <p>Fiskalisierungs-Middleware & digitale Belege. Electronic Fiscal Register (EFR) als Middleware zwischen POS und Finanzbehoerden. Cloud-Archiv fuer Langzeitspeicherung. Gehoert zur FORUM-Familyoffice-Gruppe (1.000+ Mitarbeiter).</p>
+      <div class="vs">
+        <strong>efsta vs Fiskaly:</strong><br>
+        <span class="pro">efsta deckt 17 Laender ab (vs. 6) -- breitere geographische Reichweite</span><br>
+        <span class="pro">Online- & Offline-Modus -- funktioniert auch ohne Internet</span><br>
+        <span class="pro">10+ Jahre am Markt -- etablierter Track-Record</span><br>
+        <span class="con">Middleware-Ansatz -- komplexere Integration als reine API</span><br>
+        <span class="con">Aeltere Architektur -- hybrides On-Prem, nicht Cloud-nativ</span><br>
+        <span class="con">Kleinere Skalierung: 400 vs. 1.600+ Kunden</span>
+      </div>
+      <div class="highlight-box"><strong>AE Killer-Argument:</strong> &bdquo;efsta benoetigt installierte Middleware am POS -- unsere reine Cloud-API bedeutet null lokale Software, schnelleres Deployment und automatische Updates.&ldquo;</div>
+    </div>
+    <div class="competitor-card reveal">
+      <h4>fiskaltrust</h4>
+      <div class="meta">Salzburg, Oesterreich - Gegruendet 2014 - 100.000+ Haendler-Standorte - Open Source</div>
+      <span class="threat-level threat-high">Hohe Bedrohung</span>
+      <p>Open-Source Compliance-as-a-Service Middleware fuer POS-Systeme. Aktiv in AT, DE, FR, IT, ES, PT, GR. 500+ Integrationspartner, 3 Mio+ Belege/Tag. Kostenlose Basis-Middleware (Freemium-Modell).</p>
+      <div class="vs">
+        <strong>fiskaltrust vs Fiskaly:</strong><br>
+        <span class="pro">Open-Source-Transparenz -- beliebt bei Entwicklern</span><br>
+        <span class="pro">7 Laender aktiv (vs. 6) -- etwas breiter aufgestellt</span><br>
+        <span class="pro">Freemium-Modell -- niedrigere Einstiegshuerde</span><br>
+        <span class="pro">100.000+ Haendler-Standorte -- grosses Netzwerk</span><br>
+        <span class="con">Benoetigt lokalen Launcher/Middleware-Installation</span><br>
+        <span class="con">Komplexeres Setup -- Konfiguration pro POS noetig</span><br>
+        <span class="con">Schwaecheres Revenue-Modell -- kostenloser Kern</span>
+      </div>
+      <div class="highlight-box"><strong>AE Killer-Argument:</strong> &bdquo;fiskaltrust braucht ihren Launcher auf jedem Endgeraet. Unser SaaS-Modell ist Zero-Footprint -- nur API-Calls. Skaliert sofort ohne lokalen IT-Aufwand.&ldquo;</div>
+    </div>
+    <div class="competitor-card reveal">
+      <h4>Swissbit</h4>
+      <div class="meta">Bronschhofen, Schweiz - Gegruendet 2001 - Hardware-TSE-Marktfuehrer Deutschland</div>
+      <span class="threat-level threat-medium">Mittlere Bedrohung</span>
+      <p>Europaeischer Hersteller von Hardware-TSE-Loesungen (USB, SD, microSD). Erster BSI-TSE-zertifizierter Anbieter in Deutschland. Jetzt auch mit Cloud TSE 2 am Start. Stark beim Nachruesten bestehender POS-Systeme.</p>
+      <div class="vs">
+        <strong>Swissbit vs Fiskaly:</strong><br>
+        <span class="pro">Physische TSE -- vertrauenswuerdig fuer traditionelle Haendler</span><br>
+        <span class="pro">Voll offline-faehig -- keine Internetabhaengigkeit</span><br>
+        <span class="pro">Neue Cloud TSE 2 -- Einstieg in Cloud-Markt</span><br>
+        <span class="con">Hardware-zentriert -- erfordert physisches Deployment & Wartung</span><br>
+        <span class="con">Nur Deutschland-Fokus -- kein paneuropaeisches Angebot</span><br>
+        <span class="con">Skalierung pro Geraet -- teuer bei Volumen</span><br>
+        <span class="con">Keine digitalen Belege, keine Archivierung, keine E-Rechnung</span>
+      </div>
+      <div class="highlight-box"><strong>AE Killer-Argument:</strong> &bdquo;Swissbit heisst Hardware fuer jede einzelne Kasse. Fiskaly ist reines SaaS -- keine Geraete versenden, ersetzen oder warten. Eine API, sofortiger Rollout.&ldquo;</div>
+    </div>
+    <div class="competitor-card reveal">
+      <h4>RetailForce</h4>
+      <div class="meta">Steyr, Oesterreich - Fiskalisierungs-Middleware mit Cloud-Portal - Multi-Country</div>
+      <span class="threat-level threat-medium">Mittlere Bedrohung</span>
+      <p>Fiskalisierungs-Middleware mit Cloud-Management-Konsole. Unterstuetzt DE, AT, FR, DK, RO und expandiert nach LT, SK, HR, BG. Nutzt sowohl Fiskaly Cloud-TSE als auch Swissbit Hardware-TSE als Signatur-Backends.</p>
+      <div class="vs">
+        <strong>RetailForce vs Fiskaly:</strong><br>
+        <span class="pro">Expansion nach Osteuropa (RO, BG, HR, LT)</span><br>
+        <span class="pro">TSE-agnostisch -- arbeitet mit mehreren TSE-Anbietern</span><br>
+        <span class="con">Nutzt Fiskaly tatsaechlich als Backend! (Abhaengigkeit, nicht Wettbewerber)</span><br>
+        <span class="con">Lokale Middleware erforderlich -- nicht rein Cloud</span><br>
+        <span class="con">Kleineres Team, weniger Finanzierung</span>
+      </div>
+      <div class="highlight-box"><strong>AE Killer-Argument:</strong> &bdquo;RetailForce integriert Fiskalys Cloud-TSE als Backend -- die sind eher Partner als Wettbewerber. Das validiert unsere Technologie.&ldquo;</div>
+    </div>
+    <div class="competitor-card reveal" style="border-left-color: var(--pin-green);">
+      <h4>Deutsche Fiskal (DF) &#10004; UEBERNOMMEN</h4>
+      <div class="meta">Berlin - Ex-Tochter von GK Software SE - Uebernommen Maerz 2025</div>
+      <span class="threat-level" style="background:#2a9d8f;color:white;">Neutralisiert</span>
+      <p>War starker Wettbewerber im stationaeren deutschen Handel. 100%-Tochter der GK Software SE (Umsatz 172,5 Mio. Euro). Fiskaly hat DF im Maerz 2025 uebernommen -- Kundenbasis und deutsches Markt-Know-how absorbiert.</p>
+      <div class="highlight-box"><strong>AE Interview-Punkt:</strong> &bdquo;Diese Uebernahme zeigt Fiskalys aggressive Wachstumsstrategie -- deutschen Schluesselwettbewerber eliminiert und Enterprise-Retail-Kunden gewonnen.&ldquo;</div>
+    </div>
+    <div class="competitor-card reveal" style="border-left-color: var(--pin-green);">
+      <h4>InfraSec Sweden AB &#10004; UEBERNOMMEN</h4>
+      <div class="meta">Schweden - Fuehrende schwedische Cloud-VAT-Loesung - Uebernommen Dez 2025</div>
+      <span class="threat-level" style="background:#2a9d8f;color:white;">Neutralisiert</span>
+      <p>Betrieb Schwedens fuehrenden VAT-Reporting-Service. Zweite Akquisition 2025. Gibt Fiskaly sofortige nordische Marktpraesenz und lokales regulatorisches Know-how.</p>
+      <div class="highlight-box"><strong>AE Interview-Punkt:</strong> &bdquo;Zwei Uebernahmen in 2025 signalisieren ernsthafte Buy-and-Build-Strategie, unterstuetzt durch Verdane PE-Kapital.&ldquo;</div>
+    </div>
+  </div>
+</div>
+
+<!-- SWOT -->
+<div class="section" id="swot">
+  <div class="section-header"><h2>SWOT-Analyse</h2><div class="line"></div><div class="desc">Strategische Positionsbewertung -- Fiskaly 2026</div></div>
+  <div class="board two-col">
+    <div class="card pin-green tilt-slight reveal">
+      <h3>Staerken</h3>
+      <ul>
+        <li><strong>Cloud-nativ-Pionier:</strong> 100% API-basiert, keine Hardware, zero Footprint</li>
+        <li><strong>Marktfuehrer Deutschland:</strong> #1 Cloud-TSE mit 1 Mio+ POS-Endpunkten</li>
+        <li><strong>BSI-Zertifizierung:</strong> Gueltig bis 2029 -- langfristiger Wettbewerbsvorteil</li>
+        <li><strong>Schnelle Integration:</strong> Kunden berichten von 1-Tag-Integration</li>
+        <li><strong>Starkes PE-Backing:</strong> Verdane Growth-Kapital finanziert Akquisitionen</li>
+        <li><strong>Volles Produktportfolio:</strong> SIGN + RECEIPT + SAFE + E-Rechnung = One-Stop-Shop</li>
+        <li><strong>Namhafte Referenzkunden:</strong> Lightspeed, SumUp, orderbird</li>
+        <li><strong>Gut dokumentierte APIs:</strong> Entwicklerfreundlich mit Sandbox-Testing</li>
+        <li><strong>Automatische Updates:</strong> Kunden immer compliant ohne Zutun</li>
+      </ul>
+    </div>
+    <div class="card pin-yellow tilt-right reveal">
+      <h3>Chancen</h3>
+      <ul>
+        <li><strong>EU-weite Verschaerfung:</strong> Mehr Laender verlangen digitale Fiskalisierung</li>
+        <li><strong>Italien 2026:</strong> Umstellung auf Software-Fiskalisierung = enormes TAM</li>
+        <li><strong>Frankreich 2026:</strong> Neue Pflicht zur Drittzertifizierung</li>
+        <li><strong>Spanien Veri*factu:</strong> Jetzt verpflichtend -- erzeugt Nachfragewelle</li>
+        <li><strong>E-Rechnung EU-Mandat:</strong> ViDA (VAT in the Digital Age) kommt</li>
+        <li><strong>Osteuropa-Expansion:</strong> Polen, Tschechien, Belgien unerschlossen</li>
+        <li><strong>Nordische Expansion:</strong> Schweden oeffnet Tuer zu NO, DK, FI</li>
+        <li><strong>Digitaler Beleg-Trend:</strong> Nachhaltigkeitsbewegung eliminiert Papierbelege</li>
+        <li><strong>Enterprise-Upsell:</strong> Deutsche Fiskal bringt grosse Handelsketten</li>
+      </ul>
+    </div>
+    <div class="card tilt-left reveal" style="border-left: 4px solid var(--pin-red);">
+      <h3>Schwaechen</h3>
+      <ul>
+        <li><strong>Internet-Abhaengigkeit:</strong> Cloud-only versagt bei Konnektivitaetsproblemen</li>
+        <li><strong>Laenderanzahl:</strong> Nur 6 Laender vs. efstas 17 -- engere Reichweite</li>
+        <li><strong>Junges Unternehmen:</strong> Gegruendet 2019 -- weniger etabliert</li>
+        <li><strong>Umsatzskala:</strong> ~$12,5 Mio. -- relativ kleine Umsatzbasis</li>
+        <li><strong>Integrationskomplexitaet:</strong> M&A-Integration laeuft noch</li>
+        <li><strong>Deutschland-Konzentration:</strong> Starke Abhaengigkeit vom DE-Markt</li>
+        <li><strong>Kein Offline-Modus:</strong> Kein Fallback bei Cloud-Ausfall</li>
+      </ul>
+    </div>
+    <div class="card pin-orange tilt-slight reveal">
+      <h3>Risiken</h3>
+      <ul>
+        <li><strong>efstas Skalierung:</strong> 17 Laender, 10+ Jahre, FORUM-Gruppe</li>
+        <li><strong>fiskaltrust Open-Source:</strong> Kostenlose Middleware zieht Entwickler an</li>
+        <li><strong>Swissbit Cloud TSE 2:</strong> Hardware-Gigant betritt Cloud-Markt</li>
+        <li><strong>POS-Vendor In-Housing:</strong> Grosse POS-Firmen koennten selbst bauen</li>
+        <li><strong>Regulatorische Aenderungen:</strong> Zertifizierungsanforderungen koennten sich aendern</li>
+        <li><strong>Preisdruck:</strong> Wettbewerber mit Freemium oder Bundling</li>
+        <li><strong>Big-Tech-Einstieg:</strong> AWS, Google, SAP koennten Compliance-Module anbieten</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ZIELKUNDEN -->
+<div class="section" id="targets">
+  <div class="section-header"><h2>Zielkundenprofile</h2><div class="line"></div><div class="desc">Best-Fit Kundensegmente fuer Account Executive Akquise</div></div>
+  <div class="board three-col">
+    <div class="target-card reveal">
+      <div class="segment">Tier 1 -- Hoechste Prioritaet</div>
+      <h4>POS-Software-Anbieter (EU-weit)</h4>
+      <p>Unternehmen die POS-Systeme fuer Gastronomie, Handel und Hotellerie bauen. Sie MUESSEN laenderspezifische Fiskalisierung integrieren.</p>
+      <div class="pitch">&bdquo;Einmal integrieren, in 6 Laendern compliant. Unsere API braucht 1 Tag und spart Jahre regulatorische Entwicklung pro Markt.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 1 -- Hoechste Prioritaet</div>
+      <h4>Zahlungsterminal-Anbieter</h4>
+      <p>SumUp, Zettle, myPOS, Worldline. Italiens 2026-Mandat verlangt Verbindung von Terminal und Fiskalgeraet -- riesige Chance.</p>
+      <div class="pitch">&bdquo;Das Italien-2026-Mandat schafft neue Integrationsanforderungen. Wir sind fuer SIGN IT zertifiziert -- jetzt anbinden, ab Tag 1 compliant.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 1 -- Hoechste Prioritaet</div>
+      <h4>Internationale Handelsketten</h4>
+      <p>Multi-Country-Haendler die mit unterschiedlichen Fiskalregeln pro Markt kaempfen. Ein Anbieter vereinfacht alles.</p>
+      <div class="pitch">&bdquo;Schluss mit 6 verschiedenen Fiskalanbietern. Eine API, ein Dashboard, ein Vertrag. Regulierungs-Updates automatisch.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 2 -- Hoher Wert</div>
+      <h4>ERP- / Buchhaltungssoftware</h4>
+      <p>SAP-Partner, DATEV-Oekosystem, SAGE, Xero -- Unternehmen die Fiskal-Compliance in Business-Plattformen einbetten.</p>
+      <div class="pitch">&bdquo;Ihre Kunden brauchen E-Rechnungen und konforme Belege. Betten Sie unsere API ein -- Fiskal-Compliance als natives Feature.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 2 -- Hoher Wert</div>
+      <h4>Cloud-POS / SaaS Commerce</h4>
+      <p>Shopify POS, Lightspeed (bereits Kunde!), Square, Toast -- Plattformen die in die EU expandieren.</p>
+      <div class="pitch">&bdquo;EU-Markteintritt geplant? Fiskal-Compliance ist Pflicht und pro Land anders. Unsere Cloud-Loesung passt zu Ihrer Cloud-first-Architektur.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 2 -- Hoher Wert</div>
+      <h4>Franchise- / QSR-Ketten</h4>
+      <p>Grosse Franchise-Betriebe mit standardisiertem POS ueber Hunderte Standorte.</p>
+      <div class="pitch">&bdquo;Konforme Fiskalisierung an alle Standorte per Klick ueber unsere Management API. Keine Vor-Ort-Besuche, keine Hardware.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 3 -- Wachstumssegment</div>
+      <h4>Self-Checkout / Kiosk-Anbieter</h4>
+      <p>Wachsen schnell in Handel und Gastronomie. Jeder Self-Checkout braucht Fiskal-Compliance -- perfekter Cloud-Fit.</p>
+      <div class="pitch">&bdquo;Jeder Kiosk braucht einen konformen Beleg. Digitale Belege eliminieren Drucker -- Kosteneinsparung + Nachhaltigkeit.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 3 -- Wachstumssegment</div>
+      <h4>Vending / Micro-Market</h4>
+      <p>Smart Vending und unbemannter Handel. Hohes Volumen, niedrige Marge -- Hardware-TSE pro Automat nicht wirtschaftlich.</p>
+      <div class="pitch">&bdquo;Hardware-TSE pro Automat skaliert nicht. Unsere Cloud-Loesung rechnet pro Transaktion ab -- null physische Hardware.&ldquo;</div>
+    </div>
+    <div class="target-card reveal">
+      <div class="segment">Tier 3 -- Wachstumssegment</div>
+      <h4>E-Rechnungs-Unternehmen</h4>
+      <p>B2B in Spanien (Veri*factu) und Italien (SDI). E-Rechnung wird EU-weit Pflicht -- Fiskaly expandiert hier.</p>
+      <div class="pitch">&bdquo;Die EU ViDA-Richtlinie macht E-Rechnung zur Pflicht. Starten Sie jetzt und bleiben Sie der Regulierung voraus.&ldquo;</div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERVIEW-INTEL -->
+<div class="section" id="interview">
+  <div class="section-header"><h2>Interview-Intelligence</h2><div class="line"></div><div class="desc">Gespraechspunkte, kluge Fragen und Wissen zum Demonstrieren</div></div>
+  <div class="board two-col">
+    <div class="intel-card reveal">
+      <h4>Gespraechspunkte die beeindrucken</h4>
+      <ul>
+        <li>Erwaehne die <strong>Deutsche Fiskal Uebernahme</strong> (Maerz 2025) -- zeigt dass du das Unternehmen verfolgst</li>
+        <li>Referenziere die <strong>InfraSec Schweden Uebernahme</strong> (Dez 2025) -- zeigt Verstaendnis der Nordics-Strategie</li>
+        <li>Nenne das <strong>Italien 2026 Zahlungsterminal-Mandat</strong> -- zeigt Marktbewusstsein</li>
+        <li>Erwaehne <strong>Verdane als PE-Investor</strong> -- signalisiert Growth-at-Scale-Verstaendnis</li>
+        <li>Referenziere <strong>Spanien Veri*factu als Pflicht</strong> (Juli 2025) -- zeitkritische Revenue-Chance</li>
+        <li>Diskutiere <strong>Frankreichs Pflicht-Drittzertifizierung</strong> 2026 -- TAM-Erweiterung</li>
+        <li>Nenne die <strong>BSI-Zertifizierung bis 2029</strong> -- ein defensiver Burggraben</li>
+      </ul>
+    </div>
+    <div class="intel-card reveal">
+      <h4>Kluge Fragen die du stellen solltest</h4>
+      <ul>
+        <li>&bdquo;Wie laeuft die Integration der Deutsche Fiskal -- werden Kunden auf Cloud-TSE migriert?&ldquo;</li>
+        <li>&bdquo;Was ist die Prioritaetsreihenfolge fuer neue Laender nach Schweden?&ldquo;</li>
+        <li>&bdquo;Ist die SIGN IT Zertifizierung fuer Italien 2026 auf Kurs?&ldquo;</li>
+        <li>&bdquo;Wie ist das Verhaeltnis POS-Vendor-Deals vs. Direkt-Haendler-Deals?&ldquo;</li>
+        <li>&bdquo;Wie balanciert die AE-Rolle Neukundengewinnung vs. Expansion?&ldquo;</li>
+        <li>&bdquo;Wie sieht das ideale Kundenprofil aus -- nach ARR und Markt?&ldquo;</li>
+        <li>&bdquo;Wie positioniert ihr euch gegen fiskaltrusts Open-Source-Modell?&ldquo;</li>
+        <li>&bdquo;Wie lang ist der typische Sales-Cycle fuer POS-Vendor-Integration?&ldquo;</li>
+      </ul>
+    </div>
+    <div class="intel-card reveal">
+      <h4>Branchen-Know-how zum Flexen</h4>
+      <ul>
+        <li><strong>KassenSichV (DE):</strong> Kassensicherungsverordnung -- manipulationssichere TSE fuer alle Kassen</li>
+        <li><strong>RKSV (AT):</strong> Registrierkassensicherungsverordnung -- digitale Signaturen seit 2017</li>
+        <li><strong>Veri*factu (ES):</strong> Verpflichtendes digitales Rechnungssystem -- aktiv seit Juli 2025</li>
+        <li><strong>TicketBAI (Baskenland):</strong> Regionales Fiskalsystem mit verketteten Signaturen</li>
+        <li><strong>NF525 (FR):</strong> Zertifizierungsstandard -- Selbstzertifizierung endet 2026</li>
+        <li><strong>ViDA (EU):</strong> VAT in the Digital Age -- EU-weites E-Rechnungs-Framework</li>
+        <li><strong>DSFinV-K:</strong> Deutscher Standard fuer digitalen Fiskal-Datenexport</li>
+        <li><strong>TSE:</strong> Technische Sicherheitseinrichtung -- deutscher Sicherheitsstandard</li>
+      </ul>
+    </div>
+    <div class="intel-card reveal">
+      <h4>Warum Fiskaly Deals gewinnt</h4>
+      <ul>
+        <li><strong>Geschwindigkeit:</strong> 1-Tag-Integration = schneller Time-to-Value</li>
+        <li><strong>Keine Hardware:</strong> Null CapEx -- reines OpEx-Modell</li>
+        <li><strong>Auto-Updates:</strong> Regulatorische Aenderungen automatisch eingebaut</li>
+        <li><strong>Multi-Country:</strong> Ein API-Muster fuer 6 Laender</li>
+        <li><strong>Digitale Belege:</strong> Zusaetzliche Revenue-Quelle + Nachhaltigkeit</li>
+        <li><strong>Management API:</strong> Massen-Rollout per Klick</li>
+        <li><strong>Kostenlose Sandbox:</strong> Vor Kauf testen -- baut Sales-Friktion ab</li>
+        <li><strong>Great Place to Work:</strong> Zertifiziert seit 2023 -- zeigt Kulturbewusstsein</li>
+      </ul>
+    </div>
+    <div class="intel-card reveal" style="grid-column: 1 / -1;">
+      <h4>30-Sekunden Elevator Pitch (Uebe das!)</h4>
+      <p style="font-size:16px;line-height:1.8;padding:12px 0;color:var(--highlight);font-style:italic;">
+        &bdquo;Fiskaly ist Europas fuehrende cloudbasierte Fiskalisierungsplattform. Jede Kasse in der EU muss laenderspezifische Steuergesetze einhalten -- traditionell bedeutete das teure Hardware und komplexe lokale Setups. Fiskaly ersetzt all das mit einer einzigen Cloud-API. POS-Anbieter integrieren einmal und sind in 6 Laendern compliant. Ueber 1.600 B2B-Kunden und 1 Million POS-Endpunkte laufen bereits auf Fiskaly. Mit Verdane-Backing, zwei strategischen Uebernahmen in 2025 und grossen regulatorischen Mandaten in Italien, Frankreich und Spanien 2026 -- der Markt waechst rasant und Fiskaly ist positioniert, ihn zu erobern.&ldquo;
+      </p>
+    </div>
+
+    <!-- INTERVIEW TIPPS -->
+    <div class="intel-card reveal" style="grid-column: 1 / -1;">
+      <h4>&#127919; Allgemeine Interview-Tipps fuer AE-Positionen</h4>
+      <ul>
+        <li><strong>STAR-Methode nutzen:</strong> Situation, Task, Action, Result -- strukturiere jede Antwort so</li>
+        <li><strong>Zahlen nennen:</strong> Konkrete KPIs, Pipeline-Werte, Abschlussquoten -- Recruiter lieben Metriken</li>
+        <li><strong>Zuhören vor Reden:</strong> Im Sales-Interview wird getestet ob du Discovery beherrschst -- hoere aktiv zu</li>
+        <li><strong>Fragen stellen:</strong> Mind. 5 durchdachte Fragen vorbereiten -- zeigt echtes Interesse</li>
+        <li><strong>Energie & Begeisterung:</strong> Sales lebt von Energie -- zeige dass du fuer Fiskalisierung brennst</li>
+        <li><strong>Competitive Intelligence zeigen:</strong> Erwaehne Wettbewerber von selbst -- zeigt Vorbereitung</li>
+        <li><strong>Closing im Interview:</strong> Am Ende fragen: &bdquo;Gibt es etwas das Sie zoegern laesst, mich einzustellen?&ldquo; -- zeigt Closing-Instinkt</li>
+        <li><strong>Follow-up:</strong> Innerhalb von 24h eine personalisierte Dankes-Mail mit einem konkreten Punkt aus dem Gespraech</li>
+      </ul>
+    </div>
+
+    <!-- KLASSISCHE FRAGEN -->
+    <div class="intel-card reveal" style="grid-column: 1 / -1;">
+      <h4>&#10067; Klassische Interview-Fragen & optimale Antworten</h4>
+      
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Erzaehlen Sie uns etwas ueber sich.&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>Kurz, strukturiert, zukunftsorientiert. Vergangenheit (30 Sek.) + Gegenwart (30 Sek.) + Warum Fiskaly (30 Sek.).</p>
+          <p><span class="dont-tag">Vermeiden</span><br>Keine Lebensgeschichte. Nicht bei der Geburt anfangen. Nicht negativ ueber alte Arbeitgeber sprechen.</p>
+          <div class="example-answer">&bdquo;Ich bin ein B2B-Sales-Profi mit Fokus auf SaaS und Tech-Loesungen. In meiner bisherigen Laufbahn habe ich [X] gelernt, Kunden zu beraten und komplexe Deals zu closen. Was mich an Fiskaly begeistert ist die Kombination aus Regulatory-Tech und der enormen Wachstumsdynamik -- zwei Akquisitionen in 2025, Verdane als PE-Partner und ein Markt der durch EU-Mandate regelrecht explodiert. Ich will Teil dieses Wachstums sein und als AE direkt zum Revenue beitragen.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Warum Fiskaly? Warum diese Rolle?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>Zeige dass du das Unternehmen recherchiert hast. Verbinde deine Motivation mit konkreten Business-Fakten.</p>
+          <div class="example-answer">&bdquo;Drei Gruende: Erstens, der Timing ist perfekt -- Italien 2026, Frankreich Drittzertifizierung, Spanien Veri*factu. Der Markt waechst durch Regulierung, nicht durch Marketing-Hype. Zweitens, Fiskalys Position als Cloud-nativ-Pionier in einem Markt der noch von Hardware dominiert wird -- das erinnert mich an den Cloud-Shift den wir in anderen SaaS-Bereichen gesehen haben. Drittens, die Wachstumsstrategie mit Verdane und zwei Akquisitionen zeigt mir: Hier wird nicht gekleckert, sondern geklotzt.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Was war Ihr groesster Sales-Erfolg?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>STAR-Methode. Nenne konkrete Zahlen. Zeige was DU getan hast, nicht das Team.</p>
+          <p><span class="dont-tag">Vermeiden</span><br>Keine vagen Aussagen wie &bdquo;es lief gut&ldquo;. Kein Team-Erfolg als eigenen verkaufen ohne deinen Beitrag zu erlaeutern.</p>
+          <div class="example-answer">&bdquo;Bei [Firma X] hatte ich einen Zielkunden der seit 2 Jahren bei einem Wettbewerber war. Ich habe ueber 3 Monate Multi-Threading betrieben -- CTO, VP Product und CFO separat angesprochen, jedem einen anderen Schmerzpunkt gezeigt. Der CTO wollte bessere APIs, der CFO niedrigere TCO, der VP Product schnelleren Time-to-Market. Am Ende habe ich einen Deal ueber [X EUR] ARR geschlossen, 40% ueber dem urspruenglichen Angebot, weil ich ein Upsell-Paket eingebaut habe. Das war mein groesster Deal in dem Quartal.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Wie gehen Sie mit Ablehnung um?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>Zeige Resilienz und Lernfaehigkeit. Konkrete Methode erlaeutern. Ablehnung als Daten, nicht als persoenliche Niederlage.</p>
+          <div class="example-answer">&bdquo;Im Sales gehoert ein Nein zum Alltag -- ich sehe es als Datenpunkt, nicht als Sackgasse. Bei jedem verlorenen Deal mache ich eine kurze Analyse: War es Timing, Preis, Feature-Gap oder Wettbewerb? Das notiere ich und passe meine Ansprache an. Ein konkretes Beispiel: Nachdem ich dreimal von einem Prospect abgelehnt wurde, habe ich herausgefunden dass der wahre Blocker die IT-Abteilung war. Beim vierten Versuch habe ich den CTO direkt eingebunden -- und den Deal zwei Monate spaeter geschlossen.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Wie wuerden Sie die ersten 90 Tage angehen?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>Strukturiert! Zeige dass du einen Plan hast (verweise auf deinen 6-Monats-Plan). Zeige Demut im Onboarding.</p>
+          <div class="example-answer">&bdquo;Ich habe mir bereits einen detaillierten 6-Monats-Plan erstellt. Die ersten 30 Tage: Produkt-Deep-Dive, API-Sandbox testen, interne Shadowing-Sessions, ICP und Territory verstehen. Tage 30-60: Outbound starten mit 50+ Aktivitaeten pro Woche, erste Discovery Calls fuehren, Sales-Playbook und Battlecards verinnerlichen. Tage 60-90: Pipeline auf 15+ qualifizierte Leads bringen, erste eigene Demos, mindestens eine Opportunity in die Verhandlungsphase bringen. Ich will nach 90 Tagen ein AE sein, dem man Vertrauen kann -- nicht nur Aktivitaeten liefern, sondern qualifizierte Pipeline.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Verkaufen Sie mir diesen Stift / Verkaufen Sie mir Fiskaly.&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>NICHT sofort pitchen! Erst Discovery-Fragen stellen. Zeige dass du zuhoerst bevor du verkaufst. Dann Pain ansprechen und Loesung bieten.</p>
+          <p><span class="dont-tag">Vermeiden</span><br>Nicht in Features abdriften. Nicht sofort den Elevator Pitch runterleiern.</p>
+          <div class="example-answer">&bdquo;Bevor ich Ihnen irgendetwas verkaufe -- darf ich ein paar Fragen stellen? In wie vielen EU-Laendern betreiben Sie POS-Systeme? Wie loesen Sie aktuell die Fiskalisierung? Nutzen Sie Hardware-TSEs? ... Interessant. Wenn ich Sie richtig verstehe, managen Sie gerade fuer jedes Land eine separate Loesung, muessen Hardware beschaffen und bei Regulierungsaenderungen manuell updaten. Was waere, wenn ich Ihnen zeigen koennte, wie Sie das alles mit einer einzigen API loesen -- ohne Hardware, mit automatischen Updates, und morgen schon integriert? Soll ich Ihnen kurz zeigen wie Lightspeed und SumUp das machen?&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Was ist Ihre groesste Schwaeche?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>Echte Schwaeche nennen (kein Fake wie &bdquo;ich bin zu perfektionistisch&ldquo;). Aber zeigen WIE du daran arbeitest. Sales-relevant halten.</p>
+          <div class="example-answer">&bdquo;Ich neige dazu, zu lange an Deals festzuhalten die nicht qualifiziert sind -- ich glaube immer dass ich es noch drehen kann. Das hat in der Vergangenheit meine Pipeline aufgeblaeht. Ich arbeite aktiv daran, indem ich jetzt strikte Disqualifizierungs-Kriterien nutze und woechentlich meine Pipeline aufraeume. Lieber frueh loslassen und die Energie in qualifizierte Opportunities stecken.&ldquo;</div>
+        </div>
+      </div>
+
+      <div class="qa-item" onclick="this.classList.toggle('open')">
+        <div class="qa-question"><span>&bdquo;Haben Sie noch Fragen an uns?&ldquo;</span><span class="qa-arrow">&#9654;</span></div>
+        <div class="qa-answer">
+          <p><span class="do-tag">So antworten</span><br>IMMER Fragen stellen! Zeige Neugier und strategisches Denken. Nutze die vorbereiteten Fragen aus dem Intel-Tab.</p>
+          <p><span class="dont-tag">Vermeiden</span><br>Niemals &bdquo;Nein, alles klar&ldquo; sagen. Nicht nach Gehalt/Urlaub in der ersten Runde fragen.</p>
+          <div class="example-answer">&bdquo;Ja, auf jeden Fall! Erstens: Wie laeuft die Integration der Deutsche Fiskal Uebernahme -- werden die Bestandskunden auf die Cloud-TSE migriert? Zweitens: Was ist die Prioritaetsreihenfolge fuer neue Laender nach Schweden? Und drittens, ganz direkt: Gibt es irgendetwas an meinem Profil das Sie zoegern laesst? Ich wuerde das gerne ansprechen.&ldquo;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6-MONATS-SALESPLAN -->
+<div class="section" id="salesplan">
+  <div class="section-header"><h2>6-Monats Sales-Implementierungsplan</h2><div class="line"></div><div class="desc">Konkreter Fahrplan mit Meilensteinen, KPIs und Massnahmen</div></div>
+  <div class="board single-col">
+
+    <div class="intel-card reveal">
+      <h4>Ziel-KPIs nach 6 Monaten (Gesamtuebersicht)</h4>
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-val">50+</div><div class="kpi-label">Qualifizierte Leads</div><div class="kpi-sub">in Pipeline aufgebaut</div></div>
+        <div class="kpi-box"><div class="kpi-val">15-20</div><div class="kpi-label">Aktive Opportunities</div><div class="kpi-sub">in Verhandlung / Demo-Phase</div></div>
+        <div class="kpi-box"><div class="kpi-val">3-5</div><div class="kpi-label">Closed Deals</div><div class="kpi-sub">unterschriebene Vertraege</div></div>
+        <div class="kpi-box"><div class="kpi-val">150K+</div><div class="kpi-label">Pipeline-Wert</div><div class="kpi-sub">gewichtete Pipeline in EUR</div></div>
+        <div class="kpi-box"><div class="kpi-val">80+</div><div class="kpi-label">Outbound/Woche</div><div class="kpi-sub">ab Monat 3 (Calls, Mails, LinkedIn)</div></div>
+        <div class="kpi-box"><div class="kpi-val">25%+</div><div class="kpi-label">Antwortrate</div><div class="kpi-sub">auf personalisierte Outreach</div></div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <!-- MONAT 1 -->
+      <div class="timeline-month m1 reveal">
+        <h4>Monat 1 -- Onboarding & Deep Dive</h4>
+        <div class="month-subtitle">&bdquo;Werde zum Fiskalisierungs-Experten&ldquo;</div>
+        <div class="timeline-task">
+          <h5>Produkt-Mastership aufbauen</h5>
+          <p>Alle fiskaly-Produkte (SIGN, RECEIPT, SAFE, DSFinV-K, E-Rechnung) im Detail lernen. Sandbox-Zugang holen und selbst eine Test-Integration durchfuehren. Demo-Flow auswendig beherrschen. API-Dokumentation durcharbeiten.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: Produkt-Zertifizierung bestehen</span>
+        </div>
+        <div class="timeline-task">
+          <h5>ICP & Marktverstaendnis</h5>
+          <p>Ideal Customer Profile (ICP) mit Sales-Lead definieren. Bestehende Kundenliste analysieren: Welche Branchen, Groessen, Laender kaufen am meisten? Win/Loss-Analysen der letzten 12 Monate studieren.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-tool">Tools: CRM, Salesforce/HubSpot</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Internes Netzwerk aufbauen</h5>
+          <p>Shadowing-Sessions mit Senior AEs und Solution Engineers. Beziehungen zu Pre-Sales, Customer Success und Marketing. Woechentliche 1:1s mit Sales-Lead. Teilnahme an Kundencalls als Zuhoerer.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-milestone">Meilenstein: 10+ interne Shadowing-Sessions</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Territory-Plan erstellen</h5>
+          <p>Territory (Laender/Branchen/Account-Liste) verstehen. Top-50-Zielaccounts identifizieren und priorisieren (Tier 1/2/3). Account-Research fuer Top-20: Entscheider, Tech-Stack, Fiskal-Status.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: Territory-Plan dokumentiert & abgestimmt</span>
+        </div>
+      </div>
+
+      <!-- MONAT 2 -->
+      <div class="timeline-month m2 reveal">
+        <h4>Monat 2 -- Prospecting-Maschine starten</h4>
+        <div class="month-subtitle">&bdquo;Pipeline ist Sauerstoff&ldquo;</div>
+        <div class="timeline-task">
+          <h5>Outbound-Kampagnen launchen</h5>
+          <p>Personalisierte Multi-Channel-Sequenzen: E-Mail + LinkedIn + Telefon. Mind. 3 Sequenzen fuer verschiedene ICPs (POS-Vendor, Payment Provider, Handelskette). Value-Messaging testen: &bdquo;1-Tag-Integration&ldquo;, &bdquo;Keine Hardware&ldquo;, &bdquo;6 Laender, eine API&ldquo;.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 50+ Outbound-Aktivitaeten/Woche</span><span class="task-tag tag-tool">Tools: Outreach/Salesloft, LinkedIn Sales Nav</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Erste eigene Discovery Calls</h5>
+          <p>MEDDICC/BANT-Framework fuer Qualifizierung. Discovery-Fragen standardisieren: Aktuelle Fiskalloesung? Schmerzen? Multi-Country-Plaene? Buying Process? Budget? Mind. 8-10 Discovery Calls anstreben.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 8-10 Discovery Calls gebucht</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Sales-Playbook verinnerlichen</h5>
+          <p>Wettbewerbs-Battlecards auswendig (efsta, fiskaltrust, Swissbit). Einwandbehandlung ueben: &bdquo;Zu teuer&ldquo;, &bdquo;Wir haben schon efsta&ldquo;, &bdquo;Wir bauen selbst&ldquo;. ROI-Rechner und Business-Case-Vorlage beherrschen.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-milestone">Meilenstein: Erste Demo eigenstaendig durchgefuehrt</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Branchen-Events & Netzwerk</h5>
+          <p>Events identifizieren: EuroCIS, EuroShop, POS-Messen, Retail-Tech-Konferenzen. LinkedIn-Content-Strategie: 2 Posts/Woche zu Fiskalisierung. Thought Leadership als &bdquo;der Fiskal-Experte&ldquo; aufbauen.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-tool">Tools: LinkedIn, Messekalender</span>
+        </div>
+      </div>
+
+      <!-- MONAT 3 -->
+      <div class="timeline-month m3 reveal">
+        <h4>Monat 3 -- Erste Pipeline qualifizieren</h4>
+        <div class="month-subtitle">&bdquo;Vom Prospecting zum Qualifying&ldquo;</div>
+        <div class="timeline-task">
+          <h5>Pipeline-Review & Qualifizierung</h5>
+          <p>Alle Leads bewerten: ICP-konform? Budget vorhanden? Timing passend? Unqualifizierte aussortieren, qualifizierte weiter bewegen. Woechentliches Pipeline-Review mit Sales-Lead.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 15+ qualifizierte Leads in Pipeline</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Demo-Perfektion & Technical Deep Dives</h5>
+          <p>Demos auf Kundenbeduerfnisse zuschneiden. Solution Engineering einbinden. PoC-Prozess mit Pre-Sales abstimmen. Sandbox als &bdquo;Try before you buy&ldquo;-Hebel einsetzen.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 5+ Demos/Monat eigenstaendig</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Outbound-Volumen steigern</h5>
+          <p>Auf 80+ Aktivitaeten/Woche skalieren. Messaging optimieren basierend auf Response-Daten. A/B-Testing. Referenz-Trigger: &bdquo;Lightspeed nutzt uns bereits&ldquo;.</p>
+          <span class="task-tag tag-kpi">KPI: 80+ Outbound/Woche</span><span class="task-tag tag-kpi">KPI: 20%+ Antwortrate</span>
+        </div>
+        <div class="timeline-task" style="border-left: 3px solid var(--pin-yellow);">
+          <h5>MEILENSTEIN: Erste Opportunity in Verhandlung</h5>
+          <p>Mind. 1 Opportunity in Proposal/Verhandlungsphase. Pricing-Gespraech gefuehrt. Champion identifiziert. Business Case gemeinsam erstellt.</p>
+          <span class="task-tag tag-milestone">Meilenstein</span>
+        </div>
+      </div>
+
+      <!-- MONAT 4 -->
+      <div class="timeline-month m4 reveal">
+        <h4>Monat 4 -- Deals vorantreiben</h4>
+        <div class="month-subtitle">&bdquo;Velocity & Closing-Momentum aufbauen&ldquo;</div>
+        <div class="timeline-task">
+          <h5>Multi-Threading in Key Accounts</h5>
+          <p>CTO, VP Engineering, Head of Compliance und CFO einbinden. Mehrere Champions pro Account. Executive Sponsorship fuer groesste Deals sichern (VP Sales/CEO einbinden).</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 3+ Kontakte pro Key Account</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Verhandlung & Closing-Skills</h5>
+          <p>Pricing-Verhandlungen mit Sales-Lead durchsprechen. Rabattrahmen kennen. Vertragsvorlagen verstehen. &bdquo;Mutual Action Plans&ldquo; mit Prospects erstellen -- klarer Weg zum Abschluss.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-tool">Tools: Mutual Action Plan Template</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Pipeline auf 100K+ EUR bringen</h5>
+          <p>Gewichtete Pipeline auf mind. 100K EUR. Forecast-Genauigkeit verbessern. Deal-Stages diszipliniert pflegen. Stale Opportunities reactivieren oder schliessen.</p>
+          <span class="task-tag tag-kpi">KPI: 100K+ gewichtete Pipeline</span><span class="task-tag tag-kpi">KPI: 10+ aktive Opportunities</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Regulatorische Trigger nutzen</h5>
+          <p>Prospects gezielt ansprechen die von kommenden Mandaten betroffen sind: Italien 2026, Frankreich Drittzertifizierung, Spanien Veri*factu. Urgency: &bdquo;Deadline rueckt naeher -- jetzt integrieren.&ldquo;</p>
+          <span class="task-tag tag-aktion">Aktion</span>
+        </div>
+      </div>
+
+      <!-- MONAT 5 -->
+      <div class="timeline-month m5 reveal">
+        <h4>Monat 5 -- Erste Abschluesse & Expansion</h4>
+        <div class="month-subtitle">&bdquo;Revenue auf dem Board&ldquo;</div>
+        <div class="timeline-task" style="border-left: 3px solid var(--pin-green);">
+          <h5>MEILENSTEIN: Erster eigenstaendiger Deal geschlossen</h5>
+          <p>Mind. 1 Vertrag selbststaendig zum Abschluss gebracht. Uebergabe an Customer Success sauber orchestriert. Interne Win-Story dokumentiert. Lessons Learned: Was hat funktioniert?</p>
+          <span class="task-tag tag-milestone">Meilenstein</span><span class="task-tag tag-kpi">KPI: 1-2 Closed Won Deals</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Referral-Engine starten</h5>
+          <p>Ersten Kunden als Referenz gewinnen. Case Study mit Marketing erstellen. Referenz in Outbound einbauen. Intro-Anfragen ueber Kundennetzwerk.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 1+ Referenz-Kunde</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Expansion-Opportunities in Bestandskunden</h5>
+          <p>Bestehende Kunden: Nur SIGN DE? Cross-Sell RECEIPT, SAFE, weitere Laender. Upsell bei Kunden die in neue EU-Maerkte expandieren. Net Revenue Retention als Hebel.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 3+ Expansion-Opportunities identifiziert</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Outbound-Optimierung</h5>
+          <p>Top-Sequenzen verdoppeln, schlechte stoppen. Weniger Volumen, mehr Qualitaet. ABM-Kampagnen mit Marketing fuer Top-10-Accounts starten.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-tool">Tools: ABM-Plattform, CRM-Dashboards</span>
+        </div>
+      </div>
+
+      <!-- MONAT 6 -->
+      <div class="timeline-month m6 reveal">
+        <h4>Monat 6 -- Skalierung & strategische Reife</h4>
+        <div class="month-subtitle">&bdquo;Vom Ramp-Up zum Full Performance&ldquo;</div>
+        <div class="timeline-task" style="border-left: 3px solid var(--pin-green);">
+          <h5>MEILENSTEIN: Pipeline-Ziel & Closing-Tempo</h5>
+          <p>Pipeline auf 150K+ EUR gewichtet. 3-5 Deals insgesamt geschlossen. Forecasting-Genauigkeit ueber 70%. Voller Outbound-Rhythmus etabliert. Als eigenstaendiger AE anerkannt.</p>
+          <span class="task-tag tag-milestone">Meilenstein</span><span class="task-tag tag-kpi">KPI: 3-5 Closed Won kumuliert</span><span class="task-tag tag-kpi">KPI: 150K+ Pipeline</span>
+        </div>
+        <div class="timeline-task">
+          <h5>H2-Strategie entwickeln</h5>
+          <p>Rueckblick 6 Monate: Win-Rate, Ø Deal-Size, Sales Cycle Length, Top-Industrien. H2-Strategie basierend auf Daten. Fokus-Branchen und -Laender fuer Q3/Q4. Skill-Gaps identifizieren, Weiterbildungsplan.</p>
+          <span class="task-tag tag-aktion">Aktion</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Partner-Channel explorieren</h5>
+          <p>System-Integratoren und Consultants identifizieren die POS-Implementierungen machen. Co-Selling mit Technologie-Partnern. Channel-Revenue als langfristigen Hebel aufbauen.</p>
+          <span class="task-tag tag-aktion">Aktion</span>
+        </div>
+        <div class="timeline-task">
+          <h5>Thought Leadership festigen</h5>
+          <p>LinkedIn-Following auf 500+ relevante Kontakte. 1-2 Branchen-Webinare/Podcasts anstreben. Als Fiskalisierungs-Experte bekannt werden. Content-Pipeline mit Marketing.</p>
+          <span class="task-tag tag-aktion">Aktion</span><span class="task-tag tag-kpi">KPI: 500+ LinkedIn-Connections im ICP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI TABELLE -->
+    <div class="intel-card reveal" style="margin-top:30px;">
+      <h4>KPI-Tracking Uebersicht pro Monat</h4>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-family:'Source Code Pro',monospace;font-size:12px;margin-top:10px;">
+          <thead>
+            <tr style="border-bottom:2px solid var(--pin-yellow);color:var(--highlight);text-align:left;">
+              <th style="padding:8px;">KPI</th>
+              <th style="padding:8px;text-align:center;">M1</th>
+              <th style="padding:8px;text-align:center;">M2</th>
+              <th style="padding:8px;text-align:center;">M3</th>
+              <th style="padding:8px;text-align:center;">M4</th>
+              <th style="padding:8px;text-align:center;">M5</th>
+              <th style="padding:8px;text-align:center;">M6</th>
+            </tr>
+          </thead>
+          <tbody style="color:#ccc;">
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Outbound-Aktivitaeten/Woche</td><td style="padding:8px;text-align:center;">20</td><td style="padding:8px;text-align:center;">50</td><td style="padding:8px;text-align:center;">80</td><td style="padding:8px;text-align:center;">80</td><td style="padding:8px;text-align:center;">80</td><td style="padding:8px;text-align:center;">80</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Discovery Calls / Monat</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">8</td><td style="padding:8px;text-align:center;">12</td><td style="padding:8px;text-align:center;">15</td><td style="padding:8px;text-align:center;">15</td><td style="padding:8px;text-align:center;">15</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Demos / Monat</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">2</td><td style="padding:8px;text-align:center;">5</td><td style="padding:8px;text-align:center;">8</td><td style="padding:8px;text-align:center;">8</td><td style="padding:8px;text-align:center;">10</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Qualifizierte Leads (kumuliert)</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">5</td><td style="padding:8px;text-align:center;">15</td><td style="padding:8px;text-align:center;">30</td><td style="padding:8px;text-align:center;">40</td><td style="padding:8px;text-align:center;">50+</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Aktive Opportunities</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">5</td><td style="padding:8px;text-align:center;">10</td><td style="padding:8px;text-align:center;">15</td><td style="padding:8px;text-align:center;">15-20</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Pipeline-Wert (gewichtet)</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">30K</td><td style="padding:8px;text-align:center;">100K</td><td style="padding:8px;text-align:center;">130K</td><td style="padding:8px;text-align:center;">150K+</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:8px;">Closed Won (kumuliert)</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">0-1</td><td style="padding:8px;text-align:center;">1-2</td><td style="padding:8px;text-align:center;">3-5</td></tr>
+            <tr><td style="padding:8px;">Antwortrate Outbound</td><td style="padding:8px;text-align:center;">--</td><td style="padding:8px;text-align:center;">15%</td><td style="padding:8px;text-align:center;">20%</td><td style="padding:8px;text-align:center;">22%</td><td style="padding:8px;text-align:center;">25%</td><td style="padding:8px;text-align:center;">25%+</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="case-footer">AKTE #FK-2026 - ERSTELLT FUER AE INTERVIEW-VORBEREITUNG - MAERZ 2026 - VERTRAULICH</div>
+
+<script>
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    setTimeout(() => {
+      document.querySelectorAll('.reveal').forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight) el.classList.add('visible');
+      });
+    }, 50);
+  });
+});
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) { setTimeout(() => entry.target.classList.add('visible'), i * 80); }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
